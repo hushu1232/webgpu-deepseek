@@ -16,6 +16,7 @@
 - [它解决什么问题](#它解决什么问题)
 - [架构](#架构)
 - [快速开始](#快速开始)
+- [性能基准](#性能基准)
 - [桥接协议](#桥接协议)
 - [关键设计](#关键设计)
 - [已知限制](#已知限制)
@@ -68,8 +69,10 @@ pnpm dev            # http://localhost:5173
 pnpm test           # 协议与桥接门禁测试
 ```
 
-首次打开需在页面点击 **Load model**，从 HuggingFace 下载 1.5B 量化权重（GB 级，取决于网络）。
+首次打开需在页面点击 **Load model**，从 HuggingFace 下载 1.5B 量化权重（q4f16 单文件 1.37 GB）。
 下载完成后权重进入浏览器缓存，之后即使断网也能继续对话。
+
+若 `huggingface.co` 不可达，在 `.env` 里加一行 `VITE_HF_HOST=https://hf-mirror.com`，其余行为不变。
 
 ### 作为宿主页面的嵌入运行时
 
@@ -79,6 +82,27 @@ pnpm test           # 协议与桥接门禁测试
 4. 可选：在本应用设置 `VITE_FOXD_HOST_ORIGIN`。省略时从 iframe 的 `referrer` 推导宿主 origin。
 
 本应用不接收、也不存储宿主的 JWT 或 provider key —— 凭证始终留在宿主侧。
+
+## 性能基准
+
+加载与推理的关键耗时由 worker 直接打到控制台，格式固定：
+
+```
+[bench] {"stage":"load","downloadMs":…,"warmupMs":…}
+[bench] {"stage":"generate","downloadMs":…,"warmupMs":…,"ttftMs":…,"tps":…,"tokens":…,"genMs":…}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `downloadMs` | 权重下载 + 初始化 |
+| `warmupMs` | 1-token 预热，即 WebGPU 着色器与算子首次编译的耗时 |
+| `ttftMs` | 从发起生成到第一个 token 产出 |
+| `tps` | 首 token 之后的稳态速度，分母不含 prompt 处理 |
+| `tokens` / `genMs` | 本次生成的 token 数与首 token 到结束的区间 |
+
+复现：打开页面点 **Load model**，就绪后随便问一句，在 DevTools Console 里筛 `[bench]`。
+想量化预热的价值，把 `src/worker.ts` 中 `load()` 末尾那次 `max_new_tokens: 1` 的预热调用注释掉，
+在新会话里再跑一次，两次的 `ttftMs` 差值就是着色器编译被前移的时间。
 
 ## 桥接协议
 
