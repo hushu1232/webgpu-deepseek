@@ -1,0 +1,82 @@
+/**
+ * index.css — 全局样式
+ *
+ * 【Tailwind CSS v4】
+ * 使用 @import "tailwindcss" 引入 Tailwind（v4 的新语法，替代 v3 的
+ * @tailwind base/components/utilities 指令）
+ *
+ * 【自定义样式】
+ * 以下样式是 Tailwind 不足以简洁表达的部分：
+ * — 自定义滚动条样式（scrollbar-thin）
+ * — 加载动画延迟（animation-delay）
+ * — overflow-wrap 工具类
+ */
+
+@import "tailwindcss";
+
+/* ========================================================================== */
+/* 自定义滚动条样式 — scrollbar-thin                                         */
+/* ========================================================================== */
+/*
+ * 用 ::-webkit-scrollbar 伪元素定制滚动条外观
+ * 仅对标记了 .scrollbar-thin 的元素生效，不影响页面其他滚动条
+ * 宽度变窄（0.5rem），圆角设计，比原生滚动条更精致
+ */
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 0.5rem;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  border-radius: 9999px;        /* 完全圆角 → 胶囊形状 */
+  background-color: #f3f4f6;   /* bg-gray-100 */
+}
+
+@media (prefers-color-scheme: dark) {
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background-color: #374151;   /* dark:bg-gray-700 */
+  }
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: #d1d5db;   /* bg-gray-300 */
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: #6b7280;   /* bg-gray-500 — 悬停时变深 */
+}
+
+/* ========================================================================== */
+/* 加载动画延迟 — 实现三个圆点错开跳动                                       */
+/* ========================================================================== */
+/*
+ * Chat.tsx 中的加载动画包含三个圆点，使用相同的 animate-pulse 动画。
+ * 如果不加延迟，三个圆点同步跳动，看起来像一个整体，没有"打字中"的感觉。
+ * 通过给第 2、3 个圆点分别加 200ms、400ms 延迟，产生波浪式跳动效果，
+ * 让用户感知到"助手正在思考/打字"。
+ *
+ * 注意：Tailwind 不内置 animation-delay 工具类，需要手动在 CSS 中定义。
+ */
+
+.animation-delay-200 {
+  animation-delay: 200ms;
+}
+
+.animation-delay-400 {
+  animation-delay: 400ms;
+}
+
+/* ========================================================================== */
+/* 长单词/URL 自动换行                                                        */
+/* ========================================================================== */
+/*
+ * overflow-wrap: anywhere 是比 word-break: break-all 更智能的换行方式。
+ * — break-all：在任意字符处断行（可能把一个单词拆得支离破碎）
+ * — anywhere：优先在单词边界断行，只有单词太长装不下时才在中间断开
+ * 用于防止模型输出的长 URL 或长代码行撑破聊天框。
+ */
+
+.overflow-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
